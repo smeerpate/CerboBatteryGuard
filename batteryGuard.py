@@ -46,6 +46,9 @@ MAX_LOGBYTES    = 20000 # 20kB ongeveer 200 lijnen
 #   SMOKE_NC = True  → NC (Normally Closed): contact opent bij rook → DIN3 gaat hoog  (aanbevolen, fail-safe)
 #   SMOKE_NC = False → NO (Normally Open):   contact sluit bij rook → DIN3 gaat laag
 SMOKE_NC = True
+# Rookdetectie in- of uitschakelen. False = DIN3 wordt genegeerd (geen alarm, geen LED-melding).
+# De rookdetector zelf blijft gewoon werken; enkel de melding via de Cerbo valt weg.
+SMOKE_ENABLED = False
 
 # BMS alarm paden
 BMS_ALARM_PATHS = [
@@ -150,6 +153,8 @@ def readSmoke():
       Normaal: contact open   → pull-up → '1' → geen rook
       Rook:    contact sluit  → GND     → '0' → alarm
     """
+    if not SMOKE_ENABLED:
+        return False
     try:
         with open('/dev/gpio/digital_input_3/value', 'r') as f:
             val = f.read().strip()
@@ -400,6 +405,8 @@ time.sleep(CYCLE_PAUSE)
 blinker = threading.Thread(target=blinkThread, args=(bus,), daemon=True)
 blinker.start()
 logging.info("CaerusVision Battery Guard gestart")
+if not SMOKE_ENABLED:
+    logging.warning("Rookdetectie op DIN3 is UITGESCHAKELD (SMOKE_ENABLED = False)")
 
 # Hoofdloop
 mainLoop(bus)
